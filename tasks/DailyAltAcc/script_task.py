@@ -366,7 +366,7 @@ class ScriptTask(StatLogMixin, Courtyard, Mail, Donatejade, Cooperation,
                          merge_enabled=self._live_trace['merge_enabled'],
                          phase_id=getattr(self, '_coop_round_id', None))
         for task in ('courtyard', 'mail', 'cooperation', 'donatejade', 'mysteryshop',
-                     'returngift', 'weekaward', 'consignment_ticket', 'tree', 'trialbattle',
+                     'returngift', 'weekaward', 'consignment_ticket', 'ghost_king_ticket', 'tree', 'trialbattle',
                      'summon_up', 'publish_sr', 'kekkaiActivation', 'KekkaiUtilize', 'alliedteam'):
             if task not in enabled or task in skipped:
                 self._live_task_status(task, 'skipped',
@@ -656,6 +656,15 @@ class ScriptTask(StatLogMixin, Courtyard, Mail, Donatejade, Cooperation,
         if (con.daily_alt_acc_config.alliedteam_battle_enable or con.daily_alt_acc_config.alliedteam_ap_enable) \
                 and not self._should_skip("alliedteam"):
             self._run_with_stat("alliedteam", self.run_alliedteam, con.daily_alt_acc_config.alliedteam_battle_enable, con.daily_alt_acc_config.alliedteam_ap_enable)
+
+        ticket_mode = getattr(self, '_ghost_king_ticket_mode', None)
+        if ticket_mode is not None and not self._should_skip('ghost_king_ticket'):
+            def farm_ghost_king_ticket():
+                from tasks.MultiDailyAltAcc.ghost_king_ticket import GhostKingTicketFarm
+
+                return GhostKingTicketFarm(self.config, self.device).run_for_role(ticket_mode)
+
+            self._run_with_stat('ghost_king_ticket', farm_ghost_king_ticket)
 
         self.set_next_run(task='DailyAltAcc', finish=True, success=True)
         logger.info(self.msg)

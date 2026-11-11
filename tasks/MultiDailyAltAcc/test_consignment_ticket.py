@@ -10,6 +10,7 @@ import time
 import unittest
 from contextlib import nullcontext
 from datetime import datetime, timedelta
+from enum import Enum
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -31,7 +32,7 @@ def source(path, namespace, names=None):
              if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.Assign, ast.AnnAssign))
              and (names is None or getattr(node, 'name', None) in names)]
     for node in nodes:
-        if isinstance(node, ast.ClassDef) and node.name not in ('ProgressStore',):
+        if isinstance(node, ast.ClassDef) and node.name not in ('ProgressStore', 'GhostKingTicketMode'):
             node.bases = [ast.Name(id='object', ctx=ast.Load())]
         if isinstance(node, ast.ClassDef) and node.name.endswith('Config'):
             node.bases = [ast.Name(id='BaseModel', ctx=ast.Load())]
@@ -54,7 +55,7 @@ class GameStuckError(Exception):
 NS = dict(logger=Mock(), json=json, os=os, datetime=datetime, timedelta=timedelta,
           Path=Path, FileLock=FileLock, threading=threading,
           time=SimpleNamespace(time=time.time, sleep=lambda _: None),
-          BaseModel=BaseModel, Field=Field, TaskEnd=TaskEnd, GameStuckError=GameStuckError,
+          BaseModel=BaseModel, Field=Field, Enum=Enum, TaskEnd=TaskEnd, GameStuckError=GameStuckError,
           page_main='main', page_mall='mall', GuildStore=SimpleNamespace,
           Consignment=SimpleNamespace,
           StatEvent=SimpleNamespace(TASK_START='task_start', TASK_END='task_end', ERROR='error',
@@ -71,8 +72,10 @@ source('tasks/MultiDailyAltAcc/progress.py', NS)
 ProgressStore = NS['ProgressStore']
 source('tasks/DailyAltAcc/config.py', NS, {'DailyAltAccConfig'})
 DailyConfig = NS['DailyAltAccConfig']
-source('tasks/MultiDailyAltAcc/config.py', NS, {'MultiDailyAltAccConfig', 'ExtendedAccountInfo'})
+source('tasks/MultiDailyAltAcc/config.py', NS,
+       {'MultiDailyAltAccConfig', 'ExtendedAccountInfo', 'GhostKingTicketMode'})
 MultiConfig = NS['MultiDailyAltAccConfig']
+MultiConfig.model_rebuild(_types_namespace=NS)
 NS['DailyAltAcc'] = lambda: SimpleNamespace(daily_alt_acc_config=DailyConfig())
 source('tasks/MultiDailyAltAcc/DailyAltAccEx.py', NS, {'get_config'})
 injected_config = NS['get_config']

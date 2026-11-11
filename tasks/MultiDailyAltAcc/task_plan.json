@@ -17,6 +17,7 @@
     "KekkaiUtilize": false,
     "weekaward": false,
     "consignment_ticket": true,
+    "ghost_king_ticket": false,
     "mysteryshop": false
   },
   "afternoon": {
@@ -29,6 +30,7 @@
     "KekkaiUtilize": false,
     "weekaward": false,
     "consignment_ticket": false,
+    "ghost_king_ticket": false,
     "mysteryshop": false
   }
 }

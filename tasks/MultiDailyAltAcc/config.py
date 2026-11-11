@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from enum import Enum
 from typing import Any, Dict
 
 from pydantic import Field, BaseModel, model_validator, model_serializer, ValidationError
@@ -8,6 +9,12 @@ from tasks.Component.SwitchAccount.switch_account_config import AccountInfo
 from tasks.Component.config_base import ConfigBase
 from tasks.Component.config_scheduler import Scheduler
 from tasks.WantedQuests.config import CooperationSelectMaskDescription, CooperationSelectMask, CooperationType
+
+
+class GhostKingTicketMode(str, Enum):
+    AWAKENING = '觉醒·风麒麟一层'
+    BONDLING = '契灵探查'
+
 
 class ExtendedAccountInfo(AccountInfo):
     # 继承所有AccountInfo的属性，并添加新属性
@@ -52,6 +59,9 @@ class MultiDailyAltAccConfig(ConfigBase):
     total_returngift_enable: bool = Field(default=True, description='回礼')
     total_weekaward_enable: bool = Field(default=True, description='寄售券,蓝票,黑蛋领取')
     total_consignment_ticket_enable: bool = Field(default=False, description='购买寄售券')
+    total_ghost_king_ticket_enable: bool = Field(default=False, description='每个账号刷到鬼王召唤材料50/50')
+    ghost_king_ticket_mode: GhostKingTicketMode = Field(
+        default=GhostKingTicketMode.AWAKENING, description='选择刷鬼王探查门票的副本')
     total_mysteryshop_enable: bool = Field(default=False, description='金蛇皮,逢魔皮,二花黑碎提醒')
     total_kekkaiActivation_enable: bool = Field(default=False, description='是否挂卡（只能和蹭卡/挂卡开启）')
     total_KekkaiUtilize_enable: bool = Field(default=False, description='是否蹭卡（只能和蹭卡/挂卡开启）')

@@ -1400,6 +1400,8 @@
       "total_returngift_enable": true,
       "total_weekaward_enable": true,
       "total_consignment_ticket_enable": false,
+      "total_ghost_king_ticket_enable": false,
+      "ghost_king_ticket_mode": "觉醒·风麒麟一层",
       "total_mysteryshop_enable": false,
       "total_kekkaiActivation_enable": false,
       "total_KekkaiUtilize_enable": false,

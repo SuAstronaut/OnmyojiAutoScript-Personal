@@ -436,6 +436,10 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
                                  'total_consignment_ticket_enable', False)
                     and not self._progress.is_task_finished(key, 'consignment_ticket')):
                 return True
+            if (done and getattr(self.daily_conf.multi_daily_alt_acc_config,
+                                 'total_ghost_king_ticket_enable', False)
+                    and not self._progress.is_task_finished(key, 'ghost_king_ticket')):
+                return True
         except Exception:
             logger.exception('读取账号进度失败，按未完成处理')
             return True
@@ -455,8 +459,7 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
         # 创建配置对象
         config = self._create_account_config(account_info)
         # 只执行账号已启用的日常子任务，无任务时直接跳过。
-        enabled_tasks = self._enabled_task_keys(
-            config, self.daily_conf.multi_daily_alt_acc_config.total_consignment_ticket_enable)
+        enabled_tasks = self._account_task_keys(config)
         if not enabled_tasks:
             logger.info(f"Skipping account {account_info.character} - No tasks enabled")
             return True
@@ -599,6 +602,7 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
         ("total_returngift_enable", False),
         ("total_weekaward_enable", False),
         ("total_consignment_ticket_enable", False),
+        ("total_ghost_king_ticket_enable", False),
         ("total_mysteryshop_enable", False),
         ("total_kekkaiActivation_enable", False),
         ("total_KekkaiUtilize_enable", False),
@@ -656,6 +660,7 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
         ("KekkaiUtilize", "total_KekkaiUtilize_enable"),
         ("weekaward", "total_weekaward_enable"),
         ("consignment_ticket", "total_consignment_ticket_enable"),
+        ("ghost_king_ticket", "total_ghost_king_ticket_enable"),
         ("mysteryshop", "total_mysteryshop_enable"),
     )
 
@@ -696,8 +701,14 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
                 value,
             )
 
+    def _account_task_keys(self, config):
+        base_config = self.daily_conf.multi_daily_alt_acc_config
+        return self._enabled_task_keys(
+            config, base_config.total_consignment_ticket_enable,
+            getattr(base_config, 'total_ghost_king_ticket_enable', False))
+
     @staticmethod
-    def _enabled_task_keys(config, consignment_ticket_enabled=False):
+    def _enabled_task_keys(config, consignment_ticket_enabled=False, ghost_king_ticket_enabled=False):
         """按实际开启状态返回本账号会执行的子任务键。"""
         task_flags = [
             ("courtyard", config.courtyard_enable),
@@ -707,6 +718,7 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
             ("returngift", config.returngift_enable),
             ("weekaward", config.weekaward_enable),
             ("consignment_ticket", consignment_ticket_enabled),
+            ("ghost_king_ticket", ghost_king_ticket_enabled),
             ("mysteryshop", config.mysteryshop_enable),
             ("kekkaiActivation", config.kekkaiActivation_enable),
             ("KekkaiUtilize", config.KekkaiUtilize_enable),
@@ -852,8 +864,10 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
         dff._alliedteam_limit = config.alliedteam_limit_count
         # 仅当前子实例启用；普通 DailyAltAcc 不改变悬赏与邮件的执行顺序。
         dff._combine_wanted_checks = True
-        dff._live_enabled_tasks = self._enabled_task_keys(
-            config, self.daily_conf.multi_daily_alt_acc_config.total_consignment_ticket_enable)
+        dff._live_enabled_tasks = self._account_task_keys(config)
+        base_config = self.daily_conf.multi_daily_alt_acc_config
+        if 'ghost_king_ticket' in dff._live_enabled_tasks:
+            dff._ghost_king_ticket_mode = base_config.ghost_king_ticket_mode
         return dff
 
     def _finalize_account_progress(self, account_info, account_config) -> bool:
@@ -864,8 +878,7 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
         """
         if self._progress is not None:
             key = self._progress_key_of(account_info)
-            enabled_tasks = self._enabled_task_keys(
-                account_config, self.daily_conf.multi_daily_alt_acc_config.total_consignment_ticket_enable)
+            enabled_tasks = self._account_task_keys(account_config)
             if self._progress.has_pending_tasks(key, enabled_tasks):
                 logger.warning(f"{account_info.character} 仍有未完成子任务，保留进度并重试")
                 return False
@@ -1109,6 +1122,7 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
         ('total_returngift_enable', '回礼', None),
         ('total_weekaward_enable', '每周奖励', None),
         ('total_consignment_ticket_enable', '购买寄售券', None),
+        ('total_ghost_king_ticket_enable', '刷鬼王探查门票', 'ghost_king_ticket'),
         ('total_mysteryshop_enable', '神秘商店', None),
         ('total_kekkaiActivation_enable', '挂卡', 'kekkaiActivation'),
         ('total_KekkaiUtilize_enable', '蹭卡', 'KekkaiUtilize'),
@@ -1331,6 +1345,7 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
         self.daily_conf.multi_daily_alt_acc_config.total_mail_enable = False
         self.daily_conf.multi_daily_alt_acc_config.total_cooperation_enable = False
         self.daily_conf.multi_daily_alt_acc_config.total_consignment_ticket_enable = False
+        self.daily_conf.multi_daily_alt_acc_config.total_ghost_king_ticket_enable = False
         # 单用途轮（phase=None 不走 plan 过滤）必须显式关掉捐勾/挂卡/蹭卡，
         # 否则承接上一普通轮的 True 会在回礼轮误跑。
         self.daily_conf.multi_daily_alt_acc_config.total_donatejade_enable = False
@@ -1354,6 +1369,7 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
         self.daily_conf.multi_daily_alt_acc_config.single_purpose_schedule_manual = False
         self.daily_conf.multi_daily_alt_acc_config.total_weekaward_enable = False
         self.daily_conf.multi_daily_alt_acc_config.total_consignment_ticket_enable = False
+        self.daily_conf.multi_daily_alt_acc_config.total_ghost_king_ticket_enable = False
         # 回礼轮附加任务（勾协/神秘商店）的决策时刻都提前一晚：晚轮完成排程时
         # 按 plan.returngift 勾选写好开关，回礼轮运行前过滤照单执行。
         # 神秘商店星期为执行日语义：列表=实际翻找日，这里判断次日（回礼轮执行日）

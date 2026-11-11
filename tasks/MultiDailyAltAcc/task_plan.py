@@ -24,6 +24,7 @@ TASK_KEYS = (
     # 周奖励/神秘商店：早晚轮勾选决定哪个轮次负责领取，星期列表决定哪天开
     "weekaward",
     "consignment_ticket",
+    "ghost_king_ticket",
     "mysteryshop",
 )
 # 回礼轮专属键：回礼时是否顺带翻勾协与神秘商店（只做发现，不做完整子任务流程）
@@ -70,6 +71,7 @@ DEFAULT_TASK_PLAN = {
         # 周奖励由早轮领取（星期门控：schedule.weekaward_weekdays）
         "weekaward": True,
         "consignment_ticket": True,
+        "ghost_king_ticket": False,
         # 神秘商店早轮也翻（星期门控：schedule.mysteryshop_weekdays）
         "mysteryshop": True,
     },
@@ -85,6 +87,7 @@ DEFAULT_TASK_PLAN = {
         # 下午轮默认不领（避免与早轮重复领取）
         "weekaward": False,
         "consignment_ticket": False,
+        "ghost_king_ticket": False,
         "mysteryshop": False,
     },
     # 回礼轮专属阶段：cooperation / mysteryshop 两键（见 RETURNGIFT_KEYS）。
@@ -277,9 +280,9 @@ def parse_task_plan(raw: object) -> TaskPlan:
     phases = {}
     for phase in ("morning", "afternoon"):
         phase_raw = _drop_removed_plan_keys(raw[phase])
-        if isinstance(phase_raw, dict) and "consignment_ticket" not in phase_raw:
-            # 旧文件只在解析结果中补关闭值，不继承 weekaward、不写回。
-            phase_raw = {**phase_raw, "consignment_ticket": False}
+        if isinstance(phase_raw, dict):
+            # 旧文件新增的可选任务按关闭解析。
+            phase_raw = {"consignment_ticket": False, "ghost_king_ticket": False, **phase_raw}
         phases[phase] = _parse_phase(phase_raw, phase)
     return TaskPlan(
         morning_time=morning_time,
