@@ -20,7 +20,7 @@ from test_takeover_reconnect import Image, methods
 import module.exception as exceptions
 import tasks.Restart.reconnect as reconnect
 from module.exception import RequestHumanTakeover, GamePageUnknownError, GameNotRunningError, GameStuckError, TaskEnd
-from tasks.Restart.reconnect import ReconnectInterrupted, TARGET
+from tasks.Restart.reconnect import ReconnectInterrupted, TARGET, GAME_LOGIN_ROI
 
 
 class CropImage(Image):
@@ -118,7 +118,7 @@ class SafetyTests(unittest.TestCase):
         self.assertEqual(f.gate.android_login['ocr_status'], 'not_run')
         self.assertEqual(f.gate.android_login['status'], 'UNCONFIRMED')
         f.task.appear = original
-        f.gate.ocr = lambda crop: (crop.text, .94 if crop.roi == (550, 567) else 1)
+        f.gate.ocr = lambda crop: (crop.text, .94 if crop.roi == GAME_LOGIN_ROI[:2] else 1)
         self.assertFalse(f.task.android_game_login_ready(refresh=True))
         self.assertEqual(f.gate.android_login['ocr_status'], 'ok')
         self.assertEqual(f.gate.android_login['reason'], 'entry_low_confidence')
@@ -130,7 +130,7 @@ class SafetyTests(unittest.TestCase):
             with self.subTest(score=score):
                 f = self.fixture()
                 f.phase = '进入游戏'
-                f.gate.ocr = lambda crop: (crop.text, score if crop.roi == (550, 567) else 1)
+                f.gate.ocr = lambda crop: (crop.text, score if crop.roi == GAME_LOGIN_ROI[:2] else 1)
                 self.assertFalse(f.task.android_game_login_ready(refresh=True))
                 self.assertEqual(f.gate.android_login['status'], 'UNCONFIRMED')
                 self.assertIsNone(f.gate.android_login['ocr_confidence'])
@@ -139,7 +139,7 @@ class SafetyTests(unittest.TestCase):
     def test_ocr_text_mismatch_is_distinct_from_not_executed(self):
         f = self.fixture()
         f.phase = '进入游戏'
-        f.gate.ocr = lambda crop: ('加载中' if crop.roi == (550, 567) else crop.text, 1)
+        f.gate.ocr = lambda crop: ('加载中' if crop.roi == GAME_LOGIN_ROI[:2] else crop.text, 1)
         self.assertFalse(f.task.android_game_login_ready(refresh=True))
         self.assertEqual(f.gate.android_login['reason'], 'entry_text_mismatch')
         self.assertEqual(f.gate.android_login['ocr_text'], '加载中')
@@ -147,7 +147,7 @@ class SafetyTests(unittest.TestCase):
     def test_entry_ocr_service_error_remains_exception(self):
         f = self.fixture()
         def ocr(crop):
-            if crop.roi == (550, 567):
+            if crop.roi == GAME_LOGIN_ROI[:2]:
                 raise RuntimeError('offline OCR service failed')
             return crop.text, 1
         f.gate.ocr = ocr
@@ -267,7 +267,7 @@ class SafetyTests(unittest.TestCase):
 
     def test_low_confidence_then_ready_during_waiting_is_not_terminal(self):
         f = self.fixture()
-        f.gate.ocr = lambda crop: (crop.text, .94 if crop.roi == (550, 567) and 130 <= f.clock.now < 131 else 1)
+        f.gate.ocr = lambda crop: (crop.text, .94 if crop.roi == GAME_LOGIN_ROI[:2] and 130 <= f.clock.now < 131 else 1)
         f.recover()
         reasons = [row['reason'] for row in self.logs()]
         self.assertIn('entry_low_confidence', reasons)

@@ -50,5 +50,28 @@
       176,
       56
     ]
+  },
+  "desktop_game_login_16plus": {
+    "source_sha256": "99dcb70f7f98fffe809d1130f6275e057ffece38a036ef7e7f54f118ce41dc3f",
+    "source_size": [
+      1269,
+      687
+    ],
+    "normalized_size": [
+      1280,
+      720
+    ],
+    "badge_crop_xywh": [
+      13,
+      574,
+      45,
+      48
+    ],
+    "crop_xywh": [
+      558,
+      567,
+      166,
+      56
+    ]
   }
 }

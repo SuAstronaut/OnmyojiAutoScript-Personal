@@ -234,7 +234,7 @@ class GameUiAssets:
 
 	# Image Rule Assets
 	# description 
-	I_CHECK_LOGIN_FORM = RuleImage(roi_front=(178,572,53,60), roi_back=(1,500,400,150), threshold=0.8, method="Template matching", file="./tasks/GameUi/page/page_check_login_form.png")
+	I_CHECK_LOGIN_FORM = RuleImage(roi_front=(178,572,53,60), roi_back=(1,500,400,150), threshold=0.8, method="Template matching", file="./tasks/GameUi/page/page_check_login_form.png", fallback={'roi_front': [13, 574, 45, 48], 'roi_back': [1, 520, 241, 140], 'threshold': 0.85, 'method': 'Template matching', 'file': './tasks/GameUi/page/page_login_age_16.png'})
 
 
 	# Image Rule Assets

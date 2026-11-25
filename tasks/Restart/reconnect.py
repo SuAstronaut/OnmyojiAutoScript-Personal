@@ -19,7 +19,7 @@ class ReconnectInterrupted(BaseException):
 
 TARGET = '检测到账号在其他设备登录'
 ROI = (460, 290, 360, 65)
-GAME_LOGIN_ROI = (550, 567, 176, 56)
+GAME_LOGIN_ROI = (558, 567, 166, 56)
 GAME_LOGIN_AREA = (558, 574, 154, 49)
 
 

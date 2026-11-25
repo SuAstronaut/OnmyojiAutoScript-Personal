@@ -10,7 +10,7 @@
   },
   {
     "itemName": "login_enter_game",
-    "roiFront": "550,567,176,56",
+    "roiFront": "558,567,166,56",
     "roiBack": "558,574,154,49",
     "mode": "Single",
     "method": "Default",

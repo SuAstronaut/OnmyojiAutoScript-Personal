@@ -6,7 +6,8 @@
     "roiBack": "1,547,241,105",
     "method": "Template matching",
     "threshold": 0.8,
-    "description": "用于判断是否在登录界面的"
+    "description": "用于判断是否在登录界面的",
+    "fallback": {"roi_front": [13, 574, 45, 48], "roi_back": [1, 520, 241, 140], "threshold": 0.85, "method": "Template matching", "file": "./tasks/GameUi/page/page_login_age_16.png"}
   },
   {
     "itemName": "sa_user_center",

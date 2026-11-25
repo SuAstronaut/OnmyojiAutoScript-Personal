@@ -19,7 +19,8 @@ class RuleImage(RuleImageMallResourceMixin):
     # Diagnostic observation only; never used to decide a match or click.
     last_match_score: float | None = None
 
-    def __init__(self, roi_front: tuple, roi_back: tuple, method: str, threshold: float, file: str, guard: dict = None) -> None:
+    def __init__(self, roi_front: tuple, roi_back: tuple, method: str, threshold: float, file: str,
+                 guard: dict = None, fallback: dict = None) -> None:
         """
         初始化
         :param roi_front: 前置roi
@@ -27,6 +28,7 @@ class RuleImage(RuleImageMallResourceMixin):
         :param method: 匹配方法 "Template matching"
         :param threshold: 阈值  0.8
         :param file: 相对路径, 带后缀
+        :param fallback: 主模板未命中时尝试的替代模板
         """
         self._match_init = False  # 这个是给后面的 等待图片稳定
         self._image = None  # 这个是匹配的目标
@@ -41,6 +43,7 @@ class RuleImage(RuleImageMallResourceMixin):
         # Only opt-in dialog assets require a separate, specific title match.
         # The guard never changes the button ROI used by coord().
         self.guard = RuleImage(**guard) if guard else None
+        self.fallback = RuleImage(**fallback) if fallback else None
 
 
 
@@ -152,9 +155,6 @@ class RuleImage(RuleImageMallResourceMixin):
         self.last_match_score = None
         if self.guard is not None and not self.guard.match(image):
             return False
-        if threshold is None:
-            threshold = self.threshold
-
         if not self.is_template_match:
             return self.sift_match(image)
             # raise Exception(f"unknown method {self.method}")
@@ -172,12 +172,17 @@ class RuleImage(RuleImageMallResourceMixin):
         if self.debug_mode:
             logger.attr(self.name, f'matching score {max_val:.5f}')
 
-        if max_val > threshold:
+        if max_val > (self.threshold if threshold is None else threshold):
             self.roi_front[0] = max_loc[0] + self.roi_back[0]
             self.roi_front[1] = max_loc[1] + self.roi_back[1]
+            if self.fallback is not None:
+                self.roi_front[2:] = (mat.shape[1], mat.shape[0])
             return True
-        else:
-            return False
+        if self.fallback is not None and self.fallback.match(image, threshold=threshold):
+            self.roi_front[:] = self.fallback.roi_front
+            self.last_match_score = self.fallback.last_match_score
+            return True
+        return False
 
     def match_multi_scale(self, image: np.array, threshold: float = None,
                           scales: list = None, scale_range: tuple = None) -> bool:

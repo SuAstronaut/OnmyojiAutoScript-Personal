@@ -72,8 +72,9 @@ class ImageExtractor:
                     f'threshold={item["threshold"]}, ' \
                     f'method="{item["method"]}", ' \
                     f'file="./{self.image_path}/{item["imageName"]}")\n'
-        if item.get('guard'):
-            name = name.rstrip('\n')[:-1] + f', guard={item["guard"]!r})\n'
+        for option in ('guard', 'fallback'):
+            if item.get(option):
+                name = name.rstrip('\n')[:-1] + f', {option}={item[option]!r})\n'
         return description + name
 
 

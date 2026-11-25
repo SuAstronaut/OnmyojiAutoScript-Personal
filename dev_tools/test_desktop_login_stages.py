@@ -415,9 +415,46 @@ class RealPictureTests(unittest.TestCase):
         gate = Fixture().gate
         gate.ocr = model.ocr_single_line
         canvas = np.full((720, 1280, 3), 255, dtype=np.uint8)
-        x, y, w, h = GAME_LOGIN_ROI
+        provenance = json.loads((ROOT / 'dev_tools/fixtures/reconnect/provenance.json').read_text(encoding='utf-8'))
+        x, y, w, h = provenance['desktop_game_login']['crop_xywh']
         canvas[y:y+h, x:x+w] = crop
         self.assertTrue(gate.game_login_text(canvas))
+
+    def test_real_16plus_login_markers_and_entry_text(self):
+        from tasks.Component.SwitchAccount.assets import SwitchAccountAssets
+        from tasks.GameUi.assets import GameUiAssets
+        from tasks.GameUi.game_ui import GameUi
+        from tasks.GameUi.page import page_login
+        from tasks.Restart.login import LoginHandler
+
+        fixtures = ROOT / 'dev_tools/fixtures/reconnect'
+        provenance = json.loads((fixtures / 'provenance.json').read_text(encoding='utf-8'))
+        badge = GameUiAssets.I_CHECK_LOGIN_FORM.fallback.image
+        metadata = provenance['desktop_game_login_16plus']
+        canvas = np.full((720, 1280, 3), 255, dtype=np.uint8)
+        x, y, w, h = metadata['crop_xywh']
+        crop = np.asarray(Image.open(fixtures / 'desktop_game_entry_16plus_text.png'))
+        canvas[y:y+h, x:x+w] = crop
+        self.assertEqual((x, y, w, h), GAME_LOGIN_ROI)
+
+        model = RapidOcrModel(str(ROOT / 'toolkit/ocr_models'), device='cpu', cpu_threads=4)
+        gate = Fixture().gate
+        gate.ocr = model.ocr_single_line
+        task = LoginHandler.__new__(LoginHandler)
+        task.device = NS(image=canvas, _reconnect_gate=gate,
+                         find_desktop_login_popup=lambda: False, desktop_client_size=lambda: (1280, 720))
+        self.assertFalse(task.desktop_game_login_ready())
+        self.assertFalse(GameUi._match_page(task, page_login))
+
+        x, y, w, h = metadata['badge_crop_xywh']
+        canvas[y:y+h, x:x+w] = badge
+        self.assertTrue(task.desktop_game_login_ready())
+        self.assertTrue(GameUi._match_page(task, page_login))
+        self.assertTrue(task.appear(SwitchAccountAssets.I_CHECK_LOGIN_FORM))
+
+        x, y, w, h = GAME_LOGIN_ROI
+        canvas[y:y+h, x:x+w] = 255
+        self.assertFalse(task.desktop_game_login_ready())
 
     @unittest.skipUnless(PHOTO.exists(), 'Original private login screenshot absent')
     def test_original_latest_login_markers_and_ocr(self):
