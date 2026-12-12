@@ -62,11 +62,12 @@ class PlotTests(unittest.TestCase):
         self.assertEqual(spec['roiBack'], '480,580,320,70')
         template = cv2.cvtColor(cv2.imread(str(ROOT / 'tasks/Plotline/res/page_summon_draw.png')), cv2.COLOR_BGR2RGB)
         self.assertEqual(template.shape, (30, 250, 3))
-        cls = methods(ROOT / 'module/atom/image.py', 'RuleImage', {'corp', 'match'},
+        cls = methods(ROOT / 'module/atom/image.py', 'RuleImage', {'__init__', 'corp', 'match'},
                       {'np': np, 'cv2': cv2, 'logger': Mock()})
-        rule = cls()
-        rule.roi_back, rule.roi_front, rule.image = (480, 580, 320, 70), [521, 600, 250, 30], template
-        rule.threshold, rule.is_template_match, rule.debug_mode = 0.8, True, False
+        rule = cls(roi_front=tuple(map(int, spec['roiFront'].split(','))),
+                   roi_back=tuple(map(int, spec['roiBack'].split(','))),
+                   method=spec['method'], threshold=spec['threshold'], file=spec['imageName'])
+        rule.image, rule.is_template_match, rule.debug_mode = template, True, False
         frame = np.zeros((720, 1280, 3), dtype=np.uint8)
         self.assertFalse(rule.match(frame))
         random = np.random.default_rng(123).integers(0, 256, frame.shape, dtype=np.uint8)
