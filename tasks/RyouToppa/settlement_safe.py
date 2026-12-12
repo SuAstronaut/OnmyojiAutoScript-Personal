@@ -11,7 +11,8 @@ from tasks.RealmRaid.settlement_safe import (
 BASE_SAFE_AREA = (20, 70, 1260, 700)
 REWARD_EXCLUDE = (20, 125, 1260, 325)
 TOP_RIGHT_EXCLUDE = (825, 0, 1270, 70)
-BOTTOM_LEFT_BUFF_EXCLUDE = (125, 625, 315, 715)
+# All three buff controls, including the third timer's right edge, with padding.
+BOTTOM_LEFT_BUFF_EXCLUDE = (125, 610, 620, 720)
 BOTTOM_LEFT_UI_EXCLUDE = (150, 620, 430, 720)
 BOTTOM_HUD_EXCLUDE = (0, 690, 1280, 720)
 EXCLUDED_AREAS = (

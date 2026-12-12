@@ -256,8 +256,32 @@ class SamplingTests(unittest.TestCase):
         for point in rejected:
             with self.subTest(point=point):
                 rng = SimpleNamespace(randint=unittest.mock.Mock(
-                    side_effect=[*point, 431, 689]))
-                self.assertEqual(safe.get_settlement_safe_point(rng), (431, 689))
+                    side_effect=[*point, 621, 689]))
+                self.assertEqual(safe.get_settlement_safe_point(rng), (621, 689))
+                self.assertEqual(rng.randint.call_count, 4)
+
+    def test_top_right_chat_rejected(self):
+        safe = safe_for_task(self.TASK)
+        # The chat overlay is above the sampling area; its lower padded edge
+        # overlaps the first sampled row and must remain forbidden.
+        for point in ((825, 70), (1000, 70), (1260, 70)):
+            with self.subTest(point=point):
+                rng = SimpleNamespace(randint=unittest.mock.Mock(
+                    side_effect=[*point, 621, 689]))
+                self.assertEqual(safe.get_settlement_safe_point(rng), (621, 689))
+                self.assertEqual(rng.randint.call_count, 4)
+
+
+class RyouBuffRegressionTests(unittest.TestCase):
+    def test_three_buffs_and_incident_coordinate_rejected(self):
+        # Real screenshot control centers and the logged 21:41:12 click.
+        points = [(200, 650), (370, 650), (520, 650), (584, 643),
+                  (125, 610), (620, 610), (620, 689), (125, 689)]
+        for point in points:
+            with self.subTest(point=point):
+                rng = SimpleNamespace(randint=unittest.mock.Mock(
+                    side_effect=[*point, 621, 689]))
+                self.assertEqual(safe.get_settlement_safe_point(rng), (621, 689))
                 self.assertEqual(rng.randint.call_count, 4)
 
 
@@ -296,6 +320,9 @@ class IntegrationTests(unittest.TestCase):
                     # Explicit coordinates keep this regression independent of
                     # the configured exclusion list and constant names.
                     self.assertFalse(150 <= x <= 430 and 620 <= y <= 720)
+                    if self.TASK == 'RyouToppa':
+                        self.assertFalse(125 <= x <= 620 and 610 <= y <= 720)
+                    self.assertFalse(825 <= x <= 1270 and 0 <= y <= 70)
                     self.assertFalse(0 <= x <= 1280 and 690 <= y <= 720)
                     self.assertTrue(safe.point_in_rect(x, y, safe.BASE_SAFE_AREA))
                     self.assertFalse(any(safe.point_in_rect(x, y, rect)
