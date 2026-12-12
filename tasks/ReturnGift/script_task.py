@@ -61,6 +61,12 @@ def sort_sr_matches(matches: list[SrMatch]) -> list[SrMatch]:
 
 
 class ScriptTask(GuildPopupMixin, GameUi,ReturnGiftAssets):
+    I_SMALL_THANK_ALL = RuleImage(
+        roi_front=(930, 613, 29, 28), roi_back=(880, 560, 150, 130),
+        threshold=0.8, method="Template matching",
+        file="./tasks/DailyAltAcc/returngift/thank_all_small.png",
+    )
+
     # 整个任务（送礼长循环/碎片统计导航）都在寮页面体系，突发弹窗跳过常开：
     # 寮友捐赠触发的「已收到碎片」/「感谢」模态弹窗在 screenshot() 入口统一关闭
     _guild_popup_active = True
@@ -367,6 +373,12 @@ class ScriptTask(GuildPopupMixin, GameUi,ReturnGiftAssets):
             if self.appear_then_click(self.I_R_RECEIVE_ENSURE, interval=0.5):
                 retry_count = 0
                 continue
+            if self.appear(self.I_R_BACK_RED) and self.appear_multi_scale(
+                    self.I_SMALL_THANK_ALL, scale_range=(0.65, 1.9, 0.05)):
+                if self.click(self.I_SMALL_THANK_ALL, interval=1.5):
+                    send_time = datetime.now()
+                    retry_count = 0
+                continue
             if self.appear_then_click(self.I_R_RECEIVE_BTN, interval=0.5):
                 send_time=datetime.now()
                 retry_count = 0
@@ -374,7 +386,7 @@ class ScriptTask(GuildPopupMixin, GameUi,ReturnGiftAssets):
             if self.appear_then_click(self.I_R_TORECEIVE_FLAG2,action=self.C_R_TORECEIVE_FLAG2_CLICK, interval=0.5):
                 retry_count = 0
                 continue
-            if not self.appear(self.I_R_TORECEIVE_FLAG2) and self.appear_then_click(self.I_R_TORECEIVE_FLAG,action=self.C_R_TORECEIVE_FLAG_CLICK, interval=1.5):
+            if not self.appear(self.I_R_BACK_RED) and not self.appear(self.I_R_TORECEIVE_FLAG2) and self.appear_then_click(self.I_R_TORECEIVE_FLAG,action=self.C_R_TORECEIVE_FLAG_CLICK, interval=1.5):
                 retry_count = 0
                 continue
             retry_count += 1
