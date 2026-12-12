@@ -19,7 +19,7 @@ from module.atom.input import RuleInput  # 新增导入
 from module.base.timer import Timer
 from module.config.config import Config
 from module.device.device import Device
-from module.exception import ScriptError, TaskEnd
+from module.exception import GameStuckError, ScriptError, TaskEnd
 from module.config.utils import convert_to_underscore, forbidden_range_end
 from module.logger import logger
 from module.ocr.base_ocr import OcrMode
@@ -216,6 +216,25 @@ class BaseTask(GlobalGameAssets, CostumeBase):
             self.set_next_run(task='WantedQuests', target=datetime.now().replace(microsecond=0))
         return True
 
+    def _close_chat_panel(self) -> bool:
+        """收起遮挡返回键的聊天面板，失败交回现有卡死恢复。"""
+        if not self.appear(self.I_CHAT_CLOSE_BUTTON):
+            return False
+        logger.warning('Chat panel expanded, collapsing it')
+        detect_record = self.device.detect_record
+        try:
+            for attempt in range(1, 6):
+                self.click(self.I_CHAT_CLOSE_BUTTON)
+                sleep(0.3)
+                # 截图入口内不可递归调用 self.screenshot()。
+                self.device.screenshot()
+                if not self.appear(self.I_CHAT_CLOSE_BUTTON):
+                    logger.info(f'Chat panel collapsed after {attempt} click(s)')
+                    return True
+            raise GameStuckError('Chat panel still expanded after 5 clicks')
+        finally:
+            self.device.detect_record = detect_record
+
     def screenshot(self):
         """
         截图 引入中间函数的目的是 为了解决如协作的这类突发的事件
@@ -227,6 +246,7 @@ class BaseTask(GlobalGameAssets, CostumeBase):
         """
         self.config.refresh_hot_at_checkpoint(self)
         self.device.screenshot()
+        self._close_chat_panel()
         # 判断勾协
         self._burst()
 
