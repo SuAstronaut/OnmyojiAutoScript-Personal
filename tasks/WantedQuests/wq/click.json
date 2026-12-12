@@ -13,8 +13,8 @@
   },
   {
     "itemName": "wq_trace_one_close",
-    "roiFront": "170,30,400,100",
-    "roiBack": "170,30,400,100",
+    "roiFront": "170,30,290,100",
+    "roiBack": "170,30,290,100",
     "description": "关闭 单个任务追踪界面 所需点击 的  空白区域"
   }
 ]

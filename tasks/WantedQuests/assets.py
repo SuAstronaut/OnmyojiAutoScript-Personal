@@ -123,7 +123,7 @@ class WantedQuestsAssets:
 	# 特殊的庭院需要点击，然后才能找到这个悬赏 
 	C_SPECIAL_MAIN = RuleClick(roi_front=(409,572,32,30), roi_back=(404,569,41,35), name="special_main")
 	# 关闭 单个任务追踪界面 所需点击 的  空白区域 
-	C_WQ_TRACE_ONE_CLOSE = RuleClick(roi_front=(170,30,400,100), roi_back=(170,30,400,100), name="wq_trace_one_close")
+	C_WQ_TRACE_ONE_CLOSE = RuleClick(roi_front=(170,30,290,100), roi_back=(170,30,290,100), name="wq_trace_one_close")
 
 
 	# Image Rule Assets
