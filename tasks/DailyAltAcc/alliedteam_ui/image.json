@@ -1,0 +1,65 @@
+[
+  {
+    "itemName": "at_room_title",
+    "imageName": "at_room_title.png",
+    "roiFront": "102,22,92,39",
+    "roiBack": "97,17,102,49",
+    "method": "Template matching",
+    "threshold": 0.9,
+    "description": "同心队房间标题"
+  },
+  {
+    "itemName": "at_battle_room_title",
+    "imageName": "at_battle_room_title.png",
+    "roiFront": "101,25,146,36",
+    "roiBack": "96,20,156,46",
+    "method": "Template matching",
+    "threshold": 0.9,
+    "description": "协战队伍标题，不代表已进入战斗"
+  },
+  {
+    "itemName": "at_assembly_text",
+    "imageName": "at_assembly_text.png",
+    "roiFront": "410,58,235,25",
+    "roiBack": "405,53,245,35",
+    "method": "Template matching",
+    "threshold": 0.9,
+    "description": "同心队集结状态正文，不含玩家信息"
+  },
+  {
+    "itemName": "at_create_title",
+    "imageName": "at_create_title.png",
+    "roiFront": "572,96,136,30",
+    "roiBack": "567,91,146,40",
+    "method": "Template matching",
+    "threshold": 0.9,
+    "description": "创建队伍弹窗标题"
+  },
+  {
+    "itemName": "at_exit_room_text",
+    "imageName": "at_exit_room_text.png",
+    "roiFront": "509,301,265,31",
+    "roiBack": "504,296,275,41",
+    "method": "Template matching",
+    "threshold": 0.9,
+    "description": "确认退出组队面板专属正文"
+  },
+  {
+    "itemName": "at_exit_assembly_text",
+    "imageName": "at_exit_assembly_text.png",
+    "roiFront": "437,284,408,60",
+    "roiBack": "432,279,418,70",
+    "method": "Template matching",
+    "threshold": 0.9,
+    "description": "退出同心集结专属正文"
+  },
+  {
+    "itemName": "at_invite_close",
+    "imageName": "at_invite_close.png",
+    "roiFront": "906,76,29,29",
+    "roiBack": "901,71,39,39",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "集结口号弹窗关闭按钮"
+  }
+]

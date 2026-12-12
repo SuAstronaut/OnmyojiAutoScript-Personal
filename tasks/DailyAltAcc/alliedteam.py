@@ -269,23 +269,15 @@ class Alliedteam(GeneralBattle, GeneralRoom, DailyAltAccBase):
 
     def return_to_main(self, capture: bool = True):
         """退出副本回庭院；补打回调只导航，最终截图由外层统一核对保存。"""
-        while 1:
-            self.screenshot()
-            if self.appear(GameUiAssets.I_CHECK_MAIN) or self.appear(self.I_M_MAIN_TO_MAIL):
-                    break
-            if self.appear_then_click(self.I_EXIT_2, interval=1):
-                continue
-            if self.appear_then_click(self.I_ENSURE_EXIT, interval=1):
-                continue
-            if self.appear_then_click(self.I_UI_BACK_YELLOW,interval=1):
-                continue
-            if self.appear_then_click(self.I_BACK_BLACK,interval=1):
-                continue
-            if self.appear_then_click(self.I_EXIT3, interval=1):
-                continue
-            if self.appear_then_click(self.I_UI_BACK_RED, interval=1):
-                continue    
-        self.ui_goto(page_main)
+        # 由页面图处理退出房间、退集结、退出同心房间，所有弹窗先核对正文。
+        # 补打回调可能仍在同心保护范围内；仅在本次收尾临时放开导航退出。
+        previous_active = self._alliedteam_battle_active
+        self._alliedteam_battle_active = False
+        try:
+            if not self.ui_goto(page_main, skip_first_screenshot=False, timeout=60):
+                raise GamePageUnknownError('同心队收尾未确认返回庭院')
+        finally:
+            self._alliedteam_battle_active = previous_active
         if capture and self.get_config().daily_alt_acc_config.alliedteam_limit_count == 13:
             # 次数未显示时回庭院重进，第三次仍失败则保留现场截图。
             image = (capture_completed_help_image(self, self._refill_allied_help_battles)

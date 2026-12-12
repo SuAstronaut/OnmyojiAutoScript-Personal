@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "logical_size": [1280, 720],
+  "coordinate_format": "x,y,width,height",
+  "match_method": "TM_CCOEFF_NORMED",
+  "resource_sets": {
+    "A": ["tasks/DailyAltAcc/alliedteam/image.json", "tasks/DailyAltAcc/alliedteam_ui/image.json"],
+    "G": ["tasks/GameUi/page/page_img.json", "tasks/GameUi/page/page_img_3.json"]
+  },
+  "states": [
+    {"id": "exit_assembly_confirm", "all": ["A.I_EXIT3", "A.I_AT_EXIT_ASSEMBLY_TEXT"], "exit": "A.I_EXIT3"},
+    {"id": "exit_room_confirm", "all": ["A.I_EXIT3", "A.I_AT_EXIT_ROOM_TEXT"], "exit": "A.I_EXIT3"},
+    {"id": "blocked_confirm", "all": ["A.I_EXIT3"], "any": ["A.I_AT_ROOM_TITLE", "A.I_AT_BATTLE_ROOM_TITLE", "A.I_AT_ASSEMBLY_TEXT"], "exit": null},
+    {"id": "invite", "all": ["A.I_AT_ROOM_TITLE", "A.I_PAGE_INVITE"], "exit": "A.I_AT_INVITE_CLOSE"},
+    {"id": "create", "all": ["G.I_CHECK_TEAM", "A.I_AT_CREATE_TITLE", "A.I_CREATE_AGAIN"], "exit": "A.I_EXIT_2"},
+    {"id": "battle_room", "all": ["A.I_AT_BATTLE_ROOM_TITLE", "A.I_BATTLE"], "exit": "A.I_BACK_YELLOW"},
+    {"id": "room_assembly", "all": ["A.I_AT_ROOM_TITLE", "A.I_FORM_OVER", "A.I_AT_ASSEMBLY_TEXT"], "exit": "A.I_FORM_OVER"},
+    {"id": "team_assembly", "all": ["G.I_CHECK_TEAM", "A.I_FORM_OVER", "A.I_AT_ASSEMBLY_TEXT"], "exit": "A.I_FORM_OVER"},
+    {"id": "room_members", "all": ["A.I_AT_ROOM_TITLE", "A.I_LIST_MEMBER", "A.I_TO_AP"], "exit": "A.I_BACK_YELLOW"},
+    {"id": "room_idle", "all": ["A.I_AT_ROOM_TITLE", "A.I_LIST_MEMBER", "A.I_SELECT_LEVEL"], "none": ["A.I_FORM_OVER"], "exit": "A.I_BACK_YELLOW"},
+    {"id": "team_select", "all": ["G.I_CHECK_TEAM", "A.I_TO_TEAM", "A.I_CREATE_TEAM"], "none": ["A.I_FORM_OVER"], "exit": "A.I_BACK_YELLOW"}
+  ],
+  "execution": {
+    "navigation_disabled_while_alliedteam_battle_active": true,
+    "after_each_action": "capture_and_classify_again",
+    "unknown_confirmation": "stop_without_clicking",
+    "battle_and_rewards": "not_covered_by_these_captures",
+    "complete_only_when": "courtyard_confirmed_and_no_assembly_overlay"
+  }
+}

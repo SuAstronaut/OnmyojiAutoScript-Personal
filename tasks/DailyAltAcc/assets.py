@@ -395,3 +395,20 @@ class DailyAltAccAssets:
 	I_SUMMON_UP_PURCHASE_SUCCESS = RuleImage(roi_front=(520, 211, 241, 60), roi_back=(495, 195, 300, 90), threshold=0.8, method="Template matching", file="./tasks/DailyAltAcc/summon_up/summon_up_purchase_success.png")
 
 	I_SUMMON_UP_EXPERIENCE_TITLE = RuleImage(roi_front=(359, 485, 508, 71), roi_back=(353, 478, 520, 82), threshold=0.8, method="Template matching", file="./tasks/DailyAltAcc/summon_up/summon_up_experience_title.png")
+
+
+	# Image Rule Assets
+	# 同心队房间标题
+	I_AT_ROOM_TITLE = RuleImage(roi_front=(102,22,92,39), roi_back=(97,17,102,49), threshold=0.9, method="Template matching", file="./tasks/DailyAltAcc/alliedteam_ui/at_room_title.png")
+	# 协战队伍标题，不代表已进入战斗
+	I_AT_BATTLE_ROOM_TITLE = RuleImage(roi_front=(101,25,146,36), roi_back=(96,20,156,46), threshold=0.9, method="Template matching", file="./tasks/DailyAltAcc/alliedteam_ui/at_battle_room_title.png")
+	# 同心队集结状态正文，不含玩家信息
+	I_AT_ASSEMBLY_TEXT = RuleImage(roi_front=(410,58,235,25), roi_back=(405,53,245,35), threshold=0.9, method="Template matching", file="./tasks/DailyAltAcc/alliedteam_ui/at_assembly_text.png")
+	# 创建队伍弹窗标题
+	I_AT_CREATE_TITLE = RuleImage(roi_front=(572,96,136,30), roi_back=(567,91,146,40), threshold=0.9, method="Template matching", file="./tasks/DailyAltAcc/alliedteam_ui/at_create_title.png")
+	# 确认退出组队面板专属正文
+	I_AT_EXIT_ROOM_TEXT = RuleImage(roi_front=(509,301,265,31), roi_back=(504,296,275,41), threshold=0.9, method="Template matching", file="./tasks/DailyAltAcc/alliedteam_ui/at_exit_room_text.png")
+	# 退出同心集结专属正文
+	I_AT_EXIT_ASSEMBLY_TEXT = RuleImage(roi_front=(437,284,408,60), roi_back=(432,279,418,70), threshold=0.9, method="Template matching", file="./tasks/DailyAltAcc/alliedteam_ui/at_exit_assembly_text.png")
+	# 集结口号弹窗关闭按钮
+	I_AT_INVITE_CLOSE = RuleImage(roi_front=(906,76,29,29), roi_back=(901,71,39,39), threshold=0.8, method="Template matching", file="./tasks/DailyAltAcc/alliedteam_ui/at_invite_close.png")
