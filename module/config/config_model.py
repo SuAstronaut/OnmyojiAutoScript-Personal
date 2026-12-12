@@ -78,6 +78,7 @@ from tasks.MultiTasks.config import MultiTasks
 from tasks.AccountExport.config import AccountExport  # 独立账号数据导出。
 from tasks.Utils.optional_tasks import extend
 from tasks.ReturnGift.config import ReturnGift
+from tasks.AccountStarter.config import AccountStarter
 from tasks.Plotline.config import Plotline
 from tasks.SearchId.config import SearchId
 # ----------------------------------------------------------------------------------------------------------------------
@@ -149,6 +150,7 @@ class ConfigModel(ConfigBase):
     multi_daily_alt_acc: MultiDailyAltAcc = Field(default_factory=MultiDailyAltAcc)
     multi_tasks: MultiTasks = Field(default_factory=MultiTasks)
     account_export: AccountExport = Field(default_factory=AccountExport)  # 默认关闭，由用户启用。
+    account_starter: AccountStarter = Field(default_factory=AccountStarter)
     plotline: Plotline = Field(default_factory=Plotline)
     search_id: SearchId = Field(default_factory=SearchId)
     return_gift: ReturnGift = Field(default_factory=ReturnGift)

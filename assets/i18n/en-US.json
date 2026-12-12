@@ -1,4 +1,12 @@
 {
+  "AccountStarter": "Account starter",
+  "account_starter": "Account starter",
+  "account_starter_config": "Starter settings",
+  "pack_choice": "Pack after running out of stamina",
+  "free_only": "Free rewards only",
+  "newbie_498": "Stamina pack (498 jade, once)",
+  "oni_30": "Oni pack (30 jade each, repeat)",
+  "starter_pack_choice_help": "Current character only. Progress is saved by configuration and courtyard name. Claim achievements on first depletion. The stamina pack requires over 498 jade. Oni packs repeat at maximum quantity until sold out or below 30 jade. The task disables itself on the second depletion.",
   "login_handoff_config": "Switch accounts after restart",
   "login_handoff_tasks": "Tasks that take over at login",
   "login_handoff_tasks_help": "Emulators only. Enter task names, one per line or separated by commas. If the next due task is listed and outside its forbidden hours, Restart stops when account selection is ready, without entering the courtyard or collecting rewards. Leave empty for normal login. Listed tasks must switch accounts before other actions.",
