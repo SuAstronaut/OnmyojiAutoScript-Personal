@@ -109,6 +109,15 @@
     "description": "判断是否在 选择服务器 界面的标志物 角色的服务器图标还未显示时"
   },
   {
+    "itemName": "sa_existing_roles_unselected",
+    "imageName": "sa_existing_roles_unselected.png",
+    "roiFront": "251,146,103,31",
+    "roiBack": "223,131,164,58",
+    "method": "Template matching",
+    "threshold": 0.9,
+    "description": "已有角色页签未选中态；全平台区服页切回已有角色"
+  },
+  {
     "itemName": "sa_check_select_svr_2",
     "imageName": "sa_check_select_svr.png",
     "roiFront": "240,410,120,40",
@@ -143,5 +152,23 @@
     "method": "Template matching",
     "threshold": 0.7,
     "description": "取消集结"
+  },
+  {
+    "itemName": "sa_cancel_update",
+    "imageName": "res_sa_cancel_update.png",
+    "roiFront": "481,436,102,35",
+    "roiBack": "371,254,390,255",
+    "method": "Template matching",
+    "threshold": 0.7,
+    "description": "暂不更新"
+  },
+  {
+    "itemName": "sa_cancel_check",
+    "imageName": "res_sa_cancel_check.png",
+    "roiFront": "440,390,30,27",
+    "roiBack": "371,254,390,255",
+    "method": "Template matching",
+    "threshold": 0.8,
+    "description": "勾选"
   }
 ]

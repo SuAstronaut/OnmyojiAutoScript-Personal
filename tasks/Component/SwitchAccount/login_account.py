@@ -69,8 +69,9 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
 
     def get_svr_name(self):
         self.screenshot()
-        ocrRes = self.O_SA_LOGIN_FORM_SVR_NAME.ocr(self.device.image)
-        return ocrRes
+        # 检测式 OCR 避免单行识别漏掉区服名首字。
+        results = self.O_SA_LOGIN_FORM_SVR_NAME.detect_and_ocr(self.device.image)
+        return ''.join(result.ocr_text for result in results if result.ocr_text)
 
     def switch_svr(self, svrName: str):
         """
@@ -185,6 +186,95 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         bottom_group.sort(key=lambda item: min(point[0] for point in item.box))
         return tuple(item.ocr_text for item in bottom_group)
 
+    def _clear_login_form_popup(self) -> bool:
+        """优先关闭自动更新弹窗，点击冷却期仍保持模态阻挡。"""
+        for rule in (self.I_SA_CANCEL_CHECK, self.I_SA_CANCEL_UPDATE):
+            if self.appear(rule):
+                self.click(rule, interval=1.5)
+                return True
+        return False
+
+    def _submit_account_for_platform(self) -> bool:
+        """提交已核验账号，等到系统选择页，不能沿用上次登录的平台。"""
+        deadline = time.monotonic() + 20
+        submitted = False
+        clicks = 0
+        while time.monotonic() < deadline:
+            self.screenshot()
+            if self._clear_login_form_popup():
+                continue
+            if self.appear(self.I_SA_LOGIN_FORM_APPLE) or self.appear(self.I_SA_LOGIN_FORM_ANDROID):
+                if submitted:
+                    return True
+                # 出现的系统页必须属于本轮已提交账号。
+                return False
+            if clicks < 3 and self.appear(self.I_SA_ACCOUNT_LOGIN_BTN):
+                if self.click(self.I_SA_ACCOUNT_LOGIN_BTN, interval=3):
+                    submitted = True
+                    clicks += 1
+        logger.warning('[PLATFORM] account_submit_timeout; system choice was not reached')
+        return False
+
+    def _select_account_platform(self, android: bool) -> bool:
+        """实际发出目标系统输入，并在新帧上确认已返回无遮挡的登录页。"""
+        target = self.I_SA_LOGIN_FORM_ANDROID if android else self.I_SA_LOGIN_FORM_APPLE
+        label = 'Android' if android else 'Apple'
+        deadline = time.monotonic() + 15
+        clicks = 0
+        ready_frames = 0
+        logger.info('[PLATFORM] target=%s selection_start', label)
+        while time.monotonic() < deadline:
+            self.screenshot()
+            if self._clear_login_form_popup():
+                ready_frames = 0
+                continue
+            if self.appear(self.I_SA_LOGIN_FORM_APPLE) or self.appear(self.I_SA_LOGIN_FORM_ANDROID):
+                ready_frames = 0
+                if clicks < 3 and self.appear(target) and self.click(target, interval=1.5):
+                    clicks += 1
+                    logger.info('[PLATFORM] target=%s input_sent attempt=%d', label, clicks)
+                continue
+            login_ready = (clicks > 0 and self.appear(self.I_CHECK_LOGIN_FORM)
+                           and not self.appear(self.I_SA_NETEASE_GAME_LOGO)
+                           and not self.appear(self.I_SA_ACCOUNT_LOGIN_BTN)
+                           and not self.appear(self.I_SA_SWITCH_ACCOUNT_BTN))
+            ready_frames = ready_frames + 1 if login_ready else 0
+            if ready_frames >= 2:
+                logger.info('[PLATFORM] target=%s input_sent=true returned_to_login=true', label)
+                return True
+        logger.warning('[PLATFORM] target=%s selection_unverified input_count=%d', label, clicks)
+        return False
+
+    def _open_account_roles(self) -> bool:
+        """打开并选中已有角色页签；不能在全平台页继续盲点背景。"""
+        deadline = time.monotonic() + 20
+        last_alive_check = time.monotonic()
+        open_clicks = 0
+        tab_clicks = 0
+        while time.monotonic() < deadline:
+            self.screenshot()
+            if self._clear_login_form_popup():
+                continue
+            if self.appear(self.I_SA_CHECK_SELECT_SVR_1):
+                return True
+            if self.appear(self.I_SA_EXISTING_ROLES_UNSELECTED):
+                if tab_clicks < 3 and self.click(self.I_SA_EXISTING_ROLES_UNSELECTED, interval=1.5):
+                    tab_clicks += 1
+                    logger.info('[ROLE_LIST] choose_existing_roles attempt=%d', tab_clicks)
+                continue
+            now = time.monotonic()
+            if now - last_alive_check >= 10:
+                self._ensure_game_alive()
+                last_alive_check = now
+            if (open_clicks < 3 and self.appear(self.I_CHECK_LOGIN_FORM)
+                    and not self.appear(self.I_SA_NETEASE_GAME_LOGO)
+                    and not self.appear(self.I_SA_ACCOUNT_LOGIN_BTN)):
+                if self.click(self.C_SA_LOGIN_FORM_SWITCH_SVR_BTN, interval=1.5):
+                    open_clicks += 1
+        logger.warning('[ROLE_LIST] existing_roles_not_ready open_inputs=%d tab_inputs=%d',
+                       open_clicks, tab_clicks)
+        return False
+
     def switch_character(self, characterName: str, svrName: str = ""):
         """
               需保证账号已登录 且处于登录界面
@@ -197,20 +287,11 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         if not characterName.strip() and not svrName.strip():
             return False
         logger.info("start switch_character")
-        last_alive_check = time.monotonic()
         # 只在新阶段开始时清理旧记录，后续重复点击必须保留卡死检测能力。
         self.device.click_record_clear()
         self.device.stuck_record_clear()
-        while 1:
-            self.screenshot()
-            if self.appear(self.I_SA_CHECK_SELECT_SVR_1):
-                break
-            now = time.monotonic()
-            # 点击切服按钮过程中游戏可能闪退回MuMu桌面，每隔10秒复用现成逻辑检测一次，若已闪退则抛异常交由恢复处理
-            if now - last_alive_check >= 10:
-                self._ensure_game_alive()
-                last_alive_check = now
-            self.click(self.C_SA_LOGIN_FORM_SWITCH_SVR_BTN, interval=1.5)
+        if not self._open_account_roles():
+            return False
         # 展开底部角色列表,显示角色所属服务器
         """ self.screenshot()
         while (not self.appear(self.I_SA_CHECK_SELECT_SVR_2)) and self.appear(self.I_SA_CHECK_SELECT_SVR_1):
@@ -284,6 +365,9 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         @rtype:
         """
         while 1:
+            self.screenshot()
+            if self._clear_login_form_popup():
+                continue
             if self.appear(self.I_SA_NETEASE_GAME_LOGO) and self.appear(self.I_SA_ACCOUNT_LOGIN_BTN):
                 return
             if self.appear_then_click(self.I_SA_SWITCH_ACCOUNT_BTN, interval=1.5):
@@ -551,8 +635,8 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
 
         @param accountInfo:
         @type accountInfo:
-        @return:    True    已核验账号并命中角色或区服，后续由 LoginHandler 进入游戏
-                    False   配置无效或角色、区服均未命中
+        @return:    True    已核验账号、发出目标系统选择并命中角色或区服
+                    False   配置无效、系统选择未确认或角色、区服均未命中
         @rtype:bool
         """
         # 直接调用登录组件也必须校验，不能只依赖任务队列过滤空白配置。
@@ -568,21 +652,27 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
         #
         isAccountLogon = False
         isCharacterSelected = False
+        isPlatformSelected = False
         self.O_SA_ACCOUNT_ACCOUNT_SELECTED.keyword = accountInfo.account
         self.O_SA_LOGIN_FORM_USER_CENTER_ACCOUNT.keyword = accountInfo.account
         while 1:
             self.screenshot()
+            if self._clear_login_form_popup():
+                continue
             # 处于 选择服务器界面 直接点击空白区域退出该界面 进入切换账号流程
             if self.appear(self.I_SA_CHECK_SELECT_SVR_1):
                 self.click(self.C_SA_LOGIN_FORM_CANCEL_SVR_SELECT)
                 continue
 
             # 处于选择 苹果安卓界面
-            if self.appear(self.I_SA_LOGIN_FORM_APPLE):
-                btn = self.I_SA_LOGIN_FORM_ANDROID if accountInfo.apple_or_android else self.I_SA_LOGIN_FORM_APPLE
-                self.ui_click_until_disappear(btn)
-                time.sleep(1)
-                # 保留本轮已完成的账号核验；起始就在平台页时仍为 False，随后补验用户中心。
+            if self.appear(self.I_SA_LOGIN_FORM_APPLE) or self.appear(self.I_SA_LOGIN_FORM_ANDROID):
+                if not isAccountLogon:
+                    # 上次遗留的系统页不能证明账号身份，退回后重新核验并提交。
+                    self.click(self.I_SA_APPLE_BACK, interval=1.5)
+                    continue
+                if not self._select_account_platform(accountInfo.apple_or_android):
+                    return False
+                isPlatformSelected = True
                 continue
             # 处于选择账号界面
             if self.appear(self.I_SA_NETEASE_GAME_LOGO) and not self.appear(self.I_SA_LOGIN_FORM_APPLE):
@@ -603,24 +693,23 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
                             return False
                     # selectAccount 后更新图片
                     self.screenshot()
-                self.ui_click(self.I_SA_ACCOUNT_LOGIN_BTN, stop=self.I_SA_LOGIN_FORM_APPLE, interval=3)
-                # 目标账号已核验且登录提交已到平台页，不再重复打开用户中心读取邮箱。
+                if not self._submit_account_for_platform():
+                    return False
                 isAccountLogon = True
+                isPlatformSelected = False
                 continue
             # 在用户中心界面
             if self.appear(self.I_SA_SWITCH_ACCOUNT_BTN):
-                # 如果当前已登录用户就是account
+                # 邮箱相同不代表系统相同，必须退出后按目标配置重新选系统。
                 ocrRes = self.O_SA_LOGIN_FORM_USER_CENTER_ACCOUNT.ocr_single(self.device.image)
                 # 沿用原有邮箱预处理和别名规则，只读取既有账号区域，不扩大范围复读。
                 if (accountInfo.account is None) or accountInfo.account == "" or accountInfo.is_account_alias(ocrRes):
-                    logger.info("current is the account we want:ocr result %s", ocrRes)
-                    isAccountLogon = True
-                    self.ui_click_until_disappear(self.C_SA_LOGIN_FORM_USER_CENTER_CLOSE_BTN, interval=1,
-                                                  stop=self.I_SA_SWITCH_ACCOUNT_BTN)
-                    continue
+                    logger.info('[PLATFORM] same_account=true; reauthenticate before system selection')
                 #
                 if self.ui_click(self.I_SA_SWITCH_ACCOUNT_BTN, self.I_SA_NETEASE_GAME_LOGO):
                     isAccountLogon = False
+                    isPlatformSelected = False
+                    isCharacterSelected = False
                     continue
                 continue
             # 在游戏登录界面 不在用户中心 不在切换账号界面
@@ -630,6 +719,9 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
                     self.click(self.C_SA_LOGIN_FORM_USER_CENTER)
                     continue
 
+                if not isPlatformSelected:
+                    logger.warning('[PLATFORM] selection_unverified; do not search or enter a role')
+                    return False
                 # 已登录 查找对应角色
                 if not isCharacterSelected and self.switch_character(accountInfo.character, accountInfo.svr):
                     isCharacterSelected = True
@@ -638,7 +730,7 @@ class LoginAccount(BaseTask, SwitchAccountAssets):
             continue
 
         # 角色或区服已在同一帧内完成二选一匹配，不再另开列表重复 OCR。
-        if isAccountLogon and isCharacterSelected:
+        if isAccountLogon and isPlatformSelected and isCharacterSelected:
             # 这里只完成账号核验和角色定位，进入庭院后才由 SwitchAccount 报登录成功。
             # self.ui_click_until_disappear(self.C_SA_LOGIN_FORM_ENTER_GAME_BTN, stop=self.I_CHECK_LOGIN_FORM)
             logger.info("character %s-%s account:%s %s ready for game login", accountInfo.character, accountInfo.svr,

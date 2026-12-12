@@ -62,6 +62,8 @@ class SwitchAccountAssets:
 	I_SA_LOGIN_FORM_ANDROID = RuleImage(roi_front=(691,373,61,62), roi_back=(642,324,162,163), threshold=0.8, method="Template matching", file="./tasks/Component/SwitchAccount/res/sa_login_form_android.png")
 	# 判断是否在 选择服务器 界面的标志物 角色的服务器图标还未显示时 
 	I_SA_CHECK_SELECT_SVR_1 = RuleImage(roi_front=(251,146,103,31), roi_back=(223,131,164,58), threshold=0.8, method="Template matching", file="./tasks/Component/SwitchAccount/res/sa_check_select_svr_1.png")
+	# 区服页停在全平台时，已有角色页签为蓝色未选中态。
+	I_SA_EXISTING_ROLES_UNSELECTED = RuleImage(roi_front=(251,146,103,31), roi_back=(223,131,164,58), threshold=0.9, method="Template matching", file="./tasks/Component/SwitchAccount/res/sa_existing_roles_unselected.png")
 	# 判断是否在 选择服务器 界面的标志物 角色的服务器图标已经显示时 
 	I_SA_CHECK_SELECT_SVR_2 = RuleImage(roi_front=(240,410,120,40), roi_back=(240,410,120,40), threshold=0.8, method="Template matching", file="./tasks/Component/SwitchAccount/res/sa_check_select_svr.png")
 	# description 
@@ -70,11 +72,15 @@ class SwitchAccountAssets:
 	I_PAGE_DESKTOP = RuleImage(roi_front=(942,177,46,25), roi_back=(651,6,614,708), threshold=0.7, method="Template matching", file="./tasks/Component/SwitchAccount/res/res_page_desktop.png")
 	# 取消集结 
 	I_CANCEL_TOINVITE = RuleImage(roi_front=(504,430,63,41), roi_back=(474,424,118,52), threshold=0.7, method="Template matching", file="./tasks/Component/SwitchAccount/res/res_cancel_toinvite.png")
+	# 暂不更新
+	I_SA_CANCEL_UPDATE = RuleImage(roi_front=(481,436,102,35), roi_back=(371,254,390,255), threshold=0.7, method="Template matching", file="./tasks/Component/SwitchAccount/res/res_sa_cancel_update.png")
+	# 勾选
+	I_SA_CANCEL_CHECK = RuleImage(roi_front=(440,390,30,27), roi_back=(371,254,390,255), threshold=0.8, method="Template matching", file="./tasks/Component/SwitchAccount/res/res_sa_cancel_check.png")
 
 
 	# Ocr Rule Assets
 	# 登录页面服务器名称 
-	O_SA_LOGIN_FORM_SVR_NAME = RuleOcr(roi=(545,510,140,40), area=(545,510,140,40), mode="SINGLE", method="Default", keyword="", name="sa_login_form_svr_name")
+	O_SA_LOGIN_FORM_SVR_NAME = RuleOcr(roi=(495,510,190,38), area=(545,510,140,40), mode="SINGLE", method="Default", keyword="", name="sa_login_form_svr_name")
 	# 选择服务器界面 底部角色所属服务器名 列表 
 	O_SA_SELECT_SVR_SVR_LIST = RuleOcr(roi=(205,540,815,25), area=(205,540,815,25), mode="FULL", method="Default", keyword="", name="sa_select_svr_svr_list")
 	# 选择服务器界面 底部角色名 列表 

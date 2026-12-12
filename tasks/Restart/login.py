@@ -98,6 +98,11 @@ class LoginHandler(BaseTask, RestartAssets, GameUiAssets):
         # 跳过观看视频
         # if self.ocr_appear_click(self.O_LOGIN_SKIP_1, interval=1):
         #     return False
+        # 自动更新是模态弹窗；可见时无论本次是否实际点击都重新取帧。
+        for rule in (SwitchAccountAssets.I_SA_CANCEL_CHECK, SwitchAccountAssets.I_SA_CANCEL_UPDATE):
+            if self.appear(rule):
+                self.click(rule, interval=1.5)
+                return True
         # 领取抵扣券
         if self.appear_then_click(self.I_OFF_TICKET, interval=1):
             return True
