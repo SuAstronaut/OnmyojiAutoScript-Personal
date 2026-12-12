@@ -9,6 +9,7 @@ from cached_property import cached_property
 from datetime import timedelta, datetime
 from typing import List
 from module.base.timer import Timer
+from module.config.runtime_registry import daily_returngift_running
 from module.atom.image_grid import ImageGrid
 from module.logger import logger
 from module.exception import TaskEnd
@@ -403,21 +404,7 @@ class ScriptTask(GuildPopupMixin, GameUi,ReturnGiftAssets):
             retry_count += 1
         return send_time
     def _check_daily_running_with_returngift(self) -> bool:
-        """检查是否有 total_returngift_enable=true 的Daily正在运行"""
-        progress_file = Path('./config/tasks_config/daily_progress.json')
-        if not progress_file.exists():
-            return False
-
-        with open(progress_file, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-
-        for key, value in data.items():
-            if value.get('status') != 'running':
-                continue
-            if value.get('returngift_enable', False):
-                return True
-
-        return False
+        return daily_returngift_running(self.config.store.config_root)
 
     def _wait_and_monitor_daily_start(self, max_seconds=180, interval=10) -> bool:
         """等待并监控Daily启动，返回True=Daily已启动"""

@@ -1,11 +1,8 @@
 import importlib
 from datetime import datetime, timedelta
-import os
-import threading
-import json
 import time
-from pathlib import Path
 
+from module.config.runtime_registry import RuntimeRun, start_run
 from module.exception import (
     EmulatorNotRunningError,
     GameBugError,
@@ -50,8 +47,6 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
     _legacy_unmigrated_coops = None
     # 仅供同一账号的紧邻子任务重试使用，新账号、新调度和异常都会作废。
     _retry_account_identity: tuple | None = None
-    # 添加一个类级别的锁，用于同步关机操作
-    _shutdown_lock = threading.Lock()
 
     # 设备级异常：必须穿透到 script.py 的 Restart / 人工接管恢复逻辑，
     # 任何一层被宽泛 except Exception 吞掉，游戏都会一直卡着、后续账号连环失败。
@@ -82,14 +77,10 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
             raise RequestHumanTakeover('Restart OAS script process to load the bounded navigation revision')
         # 恢复后重新调度必须重新登录，不跨运行复用上次的账号身份。
         self._retry_account_identity = None
-        import os
-        pid = os.getpid()
-        config_name = self.config.config_name  # 获取配置名称，例如oas1, oas2等
-        logger.info(f"Starting script task with PID {pid} for config {config_name}")
-        # 开始执行任务时，在进度文件中标记当前进程
-        self._mark_task_start(config_name, pid)
-        
+        config_name = self.config.config_name
+        runtime = start_run(self.config, 'MultiDailyAltAcc')
         try:
+            logger.info(f"Starting script task with PID {runtime.pid} for config {config_name}")
             # 本次运行的开始边界：后端据此把统计切分为独立会话（一次调度 = 一个会话）；
             # 放在 try 内首行，与 finally 中的 run_end 严格成对
             self.emit_stat(StatEvent.RUN_START)
@@ -107,9 +98,7 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
             # 勾协/神秘商店翻找。
             self._apply_single_purpose_filter(base_config)
             base_config = self.daily_conf.multi_daily_alt_acc_config
-            returngift_enable = base_config.total_returngift_enable
-            # 更新进度文件中的returngift_enable状态
-            self._update_task_returngift_enable(config_name, returngift_enable)
+            runtime.set_returngift(base_config.total_returngift_enable)
 
             # 建立子任务进度：开关快照与上次一致则接续（失败重调度/崩溃重启），
             # 不一致说明上轮已成功并安排了新阶段，旧进度作废重建。
@@ -176,7 +165,7 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
                 if (self.daily_conf.multi_daily_alt_acc_config.shutdown_after_finish
                         and self.daily_conf.multi_daily_alt_acc_config.total_alliedteam_battle_enable
                         and datetime.now().hour < 8):
-                    self._coordinated_shutdown_system(config_name)
+                    self._coordinated_shutdown_system(runtime)
                 # 先安排下一阶段（_schedule_* 改写开关并落盘），最后才删进度文件：
                 # 若反过来先删，进程在开关落盘前被杀会导致「开关没变 + 进度没了」，
                 # 下次启动重建进度把刚完成的阶段整个重跑（同心战斗重打 13 场）。
@@ -193,134 +182,19 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
             except Exception:
                 # 统计埋点失败（如日志 IO 故障）不得阻断任务收尾与完成标记（审查m5）
                 logger.exception("emit run_end stat failed")
-            # 无论任务是否成功完成，都要标记为完成
-            self._mark_task_completed(config_name)
-        
+            runtime.finish()
+
         raise TaskEnd("MultiDailyAltAcc")
 
-    def _mark_task_start(self, config_name, pid):
-        """
-        标记进程开始执行任务，基于配置名称而非PID
-        """
-        progress_file = Path('./config/tasks_config/daily_progress.json')
-        progress_file.parent.mkdir(parents=True, exist_ok=True)
-        
-        with self._shutdown_lock:
-            # 读取现有进度信息
-            progress_data = {}
-            if progress_file.exists():
-                try:
-                    with open(progress_file, 'r', encoding='utf-8') as f:
-                        progress_data = json.load(f)
-                except (json.JSONDecodeError, FileNotFoundError):
-                    progress_data = {}
-            
-            # 使用配置名称标记当前进程为运行中，同时记录PID以便追踪
-            progress_data[f'config_{config_name}'] = {
-                'status': 'running',
-                'start_time': datetime.now().isoformat(),
-                'completed': False,
-                'pid': pid,
-                'returngift_enable': False  # 初始为False，后续更新
-            }
-            
-            # 保存更新后的进度
-            with open(progress_file, 'w', encoding='utf-8') as f:
-                json.dump(progress_data, f, ensure_ascii=False, indent=2)
-
-    def _update_task_returngift_enable(self, config_name, returngift_enable):
-        """更新进度文件中的returngift_enable状态"""
-        progress_file = Path('./config/tasks_config/daily_progress.json')
-        
-        with self._shutdown_lock:
-            if not progress_file.exists():
-                return
-            
-            try:
-                with open(progress_file, 'r', encoding='utf-8') as f:
-                    progress_data = json.load(f)
-            except (json.JSONDecodeError, FileNotFoundError):
-                return
-            
-            key = f'config_{config_name}'
-            if key in progress_data:
-                progress_data[key]['returngift_enable'] = returngift_enable
-                with open(progress_file, 'w', encoding='utf-8') as f:
-                    json.dump(progress_data, f, ensure_ascii=False, indent=2)
-    
-    def _mark_task_completed(self, config_name):
-        """
-        标记进程任务已完成，基于配置名称而非PID
-        """
-        progress_file = Path('./config/tasks_config/daily_progress.json')
-        
-        with self._shutdown_lock:
-            # 读取现有进度信息
-            progress_data = {}
-            if progress_file.exists():
-                try:
-                    with open(progress_file, 'r', encoding='utf-8') as f:
-                        progress_data = json.load(f)
-                except (json.JSONDecodeError, FileNotFoundError):
-                    progress_data = {}
-                    
-            # 标记当前配置为已完成
-            if f'config_{config_name}' in progress_data:
-                progress_data[f'config_{config_name}'].update({
-                    'status': 'completed',
-                    'completed': True,
-                    'completed_time': datetime.now().isoformat()
-                })
-            
-            # 保存更新后的进度
-            with open(progress_file, 'w', encoding='utf-8') as f:
-                json.dump(progress_data, f, ensure_ascii=False, indent=2)
-
-    def _coordinated_shutdown_system(self,config_name):
-        """
-        协调多个进程的关机操作
-        使用文件标记来跟踪完成的进程数
-        """
-        import os
-        import time
-        
-        pid = os.getpid()
-        progress_file = Path('./config/tasks_config/daily_progress.json')
-        
-        # 标记当前进程已完成
-        self._mark_task_completed(config_name)
-        
-        # 等待一小段时间，让其他进程也有机会更新状态
+    def _coordinated_shutdown_system(self, runtime: RuntimeRun):
+        runtime.finish()
         time.sleep(5)
-        
-        # 检查是否所有进程都完成了
-        with self._shutdown_lock:
-            # 重新读取进度信息
-            if progress_file.exists():
-                try:
-                    with open(progress_file, 'r', encoding='utf-8') as f:
-                        progress_data = json.load(f)
-                except (json.JSONDecodeError, FileNotFoundError):
-                    progress_data = {}
-                    
-                # 检查是否所有标记的进程都完成了
-                all_completed = all(
-                    v.get('completed', False) for v in progress_data.values()
-                )
-                
-                if all_completed and len(progress_data) > 0:
-                    logger.info(f"All {len(progress_data)} processes completed, executing shutdown")
-                    self._execute_shutdown()
-                    
-                    # 清理进度文件
-                    try:
-                        progress_file.unlink()
-                    except:
-                        pass
-                else:
-                    remaining = sum(1 for v in progress_data.values() if not v.get('completed', False))
-                    logger.info(f"Not all processes completed yet, {remaining} remaining")
-    
+        if runtime.claim_completed_batch():
+            logger.info("All daily tasks completed, executing shutdown")
+            self._execute_shutdown()
+        else:
+            logger.info("Daily tasks remain active or the batch has already been handled")
+
     def _execute_shutdown(self):
         """实际执行系统关机操作"""
         import platform

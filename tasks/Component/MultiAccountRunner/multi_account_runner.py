@@ -25,11 +25,9 @@
 """
 from collections import defaultdict
 from datetime import datetime
-import json
-import threading
-from pathlib import Path
 from typing import Callable, List, Optional
 
+from module.config.runtime_registry import start_run
 from module.exception import (
     EmulatorNotRunningError,
     GameBugError,
@@ -100,7 +98,6 @@ class MultiAccountRunner:
         self.max_retries = max_retries
         self.on_account_error = on_account_error
         self.progress = progress
-        self._lock = threading.Lock()
 
     # 设备级异常：必须穿透到 script.py 的 Restart / 人工接管恢复逻辑，
     # 任何一层被宽泛 except Exception 吞掉，游戏都会一直卡着、后续账号连环失败。
@@ -130,14 +127,10 @@ class MultiAccountRunner:
         @param process_func: 处理单个账号的回调函数，接收 AccountInfo，返回 True(成功)/False(失败)
         @return: True 表示所有账号处理完成，False 表示有账号处理失败
         """
-        config_name = self.config.config_name
-        pid = __import__('os').getpid()
-
-        logger.info(f"[{self.task_name}] Starting with PID {pid} for config {config_name}")
-        self._mark_task_start(config_name, pid)
-
+        runtime = start_run(self.config, self.task_name)
         has_error = False
         try:
+            logger.info(f"[{self.task_name}] Starting with PID {runtime.pid} for config {self.config.config_name}")
             sorted_accounts = self.get_sorted_accounts()
 
             for account_info in sorted_accounts:
@@ -149,7 +142,7 @@ class MultiAccountRunner:
                     has_error = True
 
         finally:
-            self._mark_task_completed(config_name)
+            runtime.finish()
 
         return not has_error
 
@@ -306,53 +299,3 @@ class MultiAccountRunner:
                 return False
 
         return False
-
-    def _mark_task_start(self, config_name: str, pid: int):
-        """标记进程开始执行任务"""
-        progress_file = self._get_progress_file()
-        progress_file.parent.mkdir(parents=True, exist_ok=True)
-
-        with self._lock:
-            progress_data = self._read_progress(progress_file)
-            progress_data[f'config_{config_name}'] = {
-                'status': 'running',
-                'start_time': datetime.now().isoformat(),
-                'completed': False,
-                'pid': pid
-            }
-            self._write_progress(progress_file, progress_data)
-
-    def _mark_task_completed(self, config_name: str):
-        """标记进程任务已完成"""
-        progress_file = self._get_progress_file()
-
-        with self._lock:
-            progress_data = self._read_progress(progress_file)
-            if f'config_{config_name}' in progress_data:
-                progress_data[f'config_{config_name}'].update({
-                    'status': 'completed',
-                    'completed': True,
-                    'completed_time': datetime.now().isoformat()
-                })
-            self._write_progress(progress_file, progress_data)
-
-    def _get_progress_file(self) -> Path:
-        """获取进度文件路径"""
-        return Path(f'./config/tasks_config/{self.task_name.lower()}_progress.json')
-
-    @staticmethod
-    def _read_progress(progress_file: Path) -> dict:
-        """读取进度文件"""
-        if progress_file.exists():
-            try:
-                with open(progress_file, 'r', encoding='utf-8') as f:
-                    return json.load(f)
-            except (json.JSONDecodeError, FileNotFoundError):
-                return {}
-        return {}
-
-    @staticmethod
-    def _write_progress(progress_file: Path, data: dict):
-        """写入进度文件"""
-        with open(progress_file, 'w', encoding='utf-8') as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
