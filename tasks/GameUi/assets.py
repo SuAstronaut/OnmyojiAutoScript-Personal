@@ -204,6 +204,8 @@ class GameUiAssets:
 	I_CHECK_ONMYODO = RuleImage(roi_front=(1166,117,84,547), roi_back=(1166,117,84,547), threshold=0.8, method="Template matching", file="./tasks/GameUi/page/page_check_onmyodo.png")
 	# description 
 	I_CHECK_FRIENDS = RuleImage(roi_front=(1049,605,60,31), roi_back=(1001,586,152,78), threshold=0.7, method="Template matching", file="./tasks/GameUi/page/check_friends.png")
+	# 无好友或无送信按钮时，用好友主页页签确认页面。
+	I_CHECK_FRIENDS_TAB = RuleImage(roi_front=(157,97,70,46), roi_back=(157,97,70,46), threshold=0.8, method="Template matching", file="./tasks/GameUi/page/check_friends_tab.png")
 	# description 
 	I_CHECK_DAILY = RuleImage(roi_front=(28,515,58,62), roi_back=(1,487,154,145), threshold=0.8, method="Template matching", file="./tasks/GameUi/page/page_check_daily.png")
 	# description 

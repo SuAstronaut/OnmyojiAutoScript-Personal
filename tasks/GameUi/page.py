@@ -230,7 +230,7 @@ page_onmyodo = Page(G.I_CHECK_ONMYODO)
 page_onmyodo.link(button=G.I_BACK_Y, destination=page_main)
 page_theme.link(button=G.O_PAGE_ONMYODO, destination=page_onmyodo)
 # 好友 friends
-page_friends = Page(G.I_CHECK_FRIENDS)
+page_friends = Page([G.I_CHECK_FRIENDS, G.I_CHECK_FRIENDS_TAB])
 page_friends.additional = [[G.I_FAVORABILITY_UP, G.C_FAVORABILITY_UP]]
 page_friends.link(button=G.I_BACK_FRIENDS, destination=page_main)
 page_theme.link(button=G.O_PAGE_FRIENDS, destination=page_friends)
