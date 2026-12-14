@@ -3,6 +3,7 @@ import json
 from enum import Enum
 from typing import Any
 
+from module.base import daily_perf
 from module.logger import logger
 
 
@@ -30,6 +31,7 @@ class StatLogMixin:
 
     def emit_stat(self, ev: str, **fields: Any) -> None:
         """合并账号上下文并输出一行可解析的统计日志。"""
+        daily_perf.event(ev, fields)
         payload: dict[str, Any] = {"ev": ev}
         if self._stat_ctx:
             payload.update(self._stat_ctx)

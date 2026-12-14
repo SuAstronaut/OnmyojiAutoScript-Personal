@@ -18,6 +18,7 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import zerorpc
 
+from module.base import daily_perf
 from module.exception import ScriptError
 from module.logger import logger
 from module.ocr.result import BoxedResult
@@ -736,6 +737,7 @@ class ModelProxy:
 
     def _local_ocr_single_line(self, image: np.ndarray):
         """执行本地兜底；本地模型异常必须向上抛出诊断错误，不能伪装成空结果。"""
+        daily_perf.count("ocr_rpc_fallback_calls")
         try:
             return self._get_local_fallback_model().ocr_single_line(image)
         except Exception as e:
@@ -744,6 +746,7 @@ class ModelProxy:
 
     def _local_detect_and_ocr(self, image: np.ndarray, **kwargs):
         """执行本地检测兜底并保留原始异常上下文。"""
+        daily_perf.count("ocr_rpc_fallback_calls")
         try:
             return self._get_local_fallback_model().detect_and_ocr(image, **kwargs)
         except Exception as e:

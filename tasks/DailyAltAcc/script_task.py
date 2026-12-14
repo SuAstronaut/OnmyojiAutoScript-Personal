@@ -34,6 +34,7 @@ from tasks.KekkaiUtilize.script_task import ScriptTask as KekkaiUtilize
 from tasks.Utils.config_enum import ShikigamiClass
 from tasks.KekkaiActivation.config import CardType
 from tasks.KekkaiUtilize.config import UtilizeRule, SelectFriendList
+from module.base import daily_perf
 from tasks.DailyAltAcc.stat_log import StatEvent, StatLogMixin
 from tasks.MultiDailyAltAcc.progress import STATUS_DONE, STATUS_FAILED
 
@@ -189,6 +190,7 @@ class ScriptTask(StatLogMixin, Courtyard, Mail, Donatejade, Cooperation,
         except Exception:
             logger.exception('推送子任务异常通知失败')
 
+    @daily_perf.measure_task
     def _run_with_stat(self, task_key: str, func, *args, **kwargs):
         """记录子任务起止与进度。
 
@@ -376,6 +378,10 @@ class ScriptTask(StatLogMixin, Courtyard, Mail, Donatejade, Cooperation,
         if getattr(self, '_live_trace', None) is not None:
             self._live_trace['statuses'][task] = status
             self._live_event('task_status', task=task, status=status, reason=reason)
+            if status == 'skipped':
+                daily_perf.count('tasks_disabled' if reason == 'disabled' else 'tasks_skipped_progress')
+            elif reason == 'run_ended_before_task':
+                daily_perf.count('tasks_uncovered')
 
     def _live_wanted_open(self, source, captured_at=None):
         trace = getattr(self, '_live_trace', None)

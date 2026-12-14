@@ -2,6 +2,7 @@ import importlib
 from datetime import datetime, timedelta
 import time
 
+from module.base import daily_perf
 from module.config.runtime_registry import RuntimeRun, start_run
 from module.exception import (
     EmulatorNotRunningError,
@@ -69,6 +70,7 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
         except Exception as error:
             logger.warning("保存错误现场失败，继续设备恢复：%s", error)
 
+    @daily_perf.measure_run
     def run(self):
         # 长驻脚本可能仍缓存旧GameUi/Page模块；先拒绝混用版本，不能切完号
         # 才发现安全返回入口不存在。用户重启OAS脚本进程后再运行即可。
@@ -92,6 +94,7 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
             # 和通用调度器决定），因此不读取——plan 文件损坏也不影响该模式
             self._task_plan = None if self._task_rotation_disabled() else load_task_plan()
             self._normal_plan_phase = self._current_normal_plan_phase(base_config)
+            daily_perf.phase(self._normal_plan_phase or "manual")
             # 单用途轮运行前过滤：回礼/同心轮屏蔽其他日常任务。
             # 屏蔽值随收尾落盘（与物化同哲学），且保证接续重试时
             # phase_flags 快照稳定。回礼轮例外放行 plan.returngift 控制的
@@ -123,6 +126,8 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
                 retry_count = 0
 
                 while retry_count < max_retries:
+                    if retry_count:
+                        daily_perf.count("accounts_retried")
                     try:
                         if self._process_single_account(accountInfo):
                             # 成功处理账号，跳出重试循环
@@ -184,6 +189,7 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
                 logger.exception("emit run_end stat failed")
             runtime.finish()
 
+        daily_perf.outcome("retry_scheduled" if phase_failed else "phase_finished")
         raise TaskEnd("MultiDailyAltAcc")
 
     def _coordinated_shutdown_system(self, runtime: RuntimeRun):
@@ -249,6 +255,7 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
                 logger.warning("跳过账号、角色名或区服名为空的配置")
                 continue
             if not self._should_process_account(account_info):
+                daily_perf.count("accounts_excluded")
                 logger.info(f"Filtering out account {account_info.character} (already completed)")
                 continue
             filtered_accounts.append(account_info)
@@ -348,6 +355,7 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
             if not self._switch_to_account(account_info):
                 return False
         else:
+            daily_perf.count("login_reused")
             logger.info("复用当前角色登录，继续未完成子任务：%s-%s",
                         account_info.character, account_info.svr)
 
@@ -614,6 +622,7 @@ class ScriptTask(StatLogMixin, GameUi, MultiDailyAltAccAssets):
             err_count=err_count,
         )
 
+    @daily_perf.measure_switch
     def _switch_to_account(self, account_info):
         """切换到指定账号"""
         # 完整切号开始后旧身份失效，只有调用方确认成功才重新记录。

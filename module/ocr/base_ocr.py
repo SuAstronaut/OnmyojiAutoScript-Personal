@@ -10,6 +10,7 @@ from module.ocr.result import BoxedResult
 from enum import Enum
 
 
+from module.base import daily_perf
 from module.base.decorator import cached_property
 from module.base.utils import area_pad, crop, float2str
 #from typing import Any
@@ -160,6 +161,7 @@ class BaseCor:
         h = min(h, img_h - y)
         return image[y:y + h, x:x + w]
 
+    @daily_perf.measure_ocr
     def ocr_item(self, image):
         """
         这个函数区别于ocr_single_line，这个函数不对图片进行裁剪，是什么就是什么的
@@ -180,6 +182,7 @@ class BaseCor:
                     text=f'[{result}]')
         return result
 
+    @daily_perf.measure_ocr
     def ocr_single_line(self, image):
         """
         只支持横方向的单行ocr，不支持竖方向的单行ocr
@@ -202,6 +205,7 @@ class BaseCor:
                     text=f'[{result}]')
         return result
 
+    @daily_perf.measure_ocr
     def detect_and_ocr(self, image, **model_kwargs) -> list[BoxedResult]:
         """
         注意：这里使用了预处理和后处理

@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from module.base import daily_perf
 from module.base.decorator import cached_property
 from module.base.timer import Timer
 from module.base.utils import get_color, image_size, limit_in, save_image
@@ -54,7 +55,7 @@ class Screenshot(Adb, DroidCast, Scrcpy, Window, NemuIpc):
         Returns:
             np.ndarray:
         """
-        self._screenshot_interval.wait()
+        daily_perf.capture_wait(self._screenshot_interval.wait)
         self._screenshot_interval.reset()
 
         for _ in range(2):
@@ -62,7 +63,7 @@ class Screenshot(Adb, DroidCast, Scrcpy, Window, NemuIpc):
                 self.config.script.device.screenshot_method,
                 self.screenshot_adb  # 第二个参数默认的是screenshot_adb
             )
-            self.image = method()
+            self.image = daily_perf.capture(method)
 
             # if self.config.Emulator_ScreenshotDedithering:
             #     # This will take 40-60ms
@@ -73,10 +74,14 @@ class Screenshot(Adb, DroidCast, Scrcpy, Window, NemuIpc):
             if self.config.script.error.save_error:
                 self.screenshot_deque.append({'time': datetime.now(), 'image': self.image})
 
-            if self.check_screen_size() and self.check_screen_black():
+            try:
+                accepted = self.check_screen_size() and self.check_screen_black()
+            except Exception:
+                daily_perf.count("capture_failed")
+                raise
+            if accepted:
                 break
-            else:
-                continue
+            daily_perf.count("capture_failed")
 
         return self.image
 

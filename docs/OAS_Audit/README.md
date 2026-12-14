@@ -18,6 +18,7 @@
 | [05_ThirdParty_Comparison](05_ThirdParty_Comparison.md) | 官方/FLAG/yys事实、适配价值和证据缺口 | 上游修复或资源吸收 |
 | [06_Optimization_Roadmap](06_Optimization_Roadmap.md) | Phase0–3、优先级、范围、风险和Codex适用性 | 选择下一项实施任务 |
 | [07_Future_Maintenance_Strategy](07_Future_Maintenance_Strategy.md) | 每周检查、选择性合并、验证与防覆盖 | 长期维护 |
+| [多账号日常性能记录](MultiDaily_Performance.md) | 采集口径、匿名摘要、单开与多开对照 | 收集性能数据 |
 
 <a id="sources"></a>
 ## 来源与证据
